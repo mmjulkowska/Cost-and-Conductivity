@@ -13,6 +13,7 @@ Each measured cell in each root cross-section photographed by Emily Miller is on
 | 4 | Python | carbon and nitrogen costs, pairing with conductivity, statistics, table for the Pareto model | [`4_costs/`](4_costs/README.md) |
 | 5 | Python | root-system conductance (Krs) of every traced seedling and day, projection to day 10, heritability, GWAS inputs and server scripts, geography of the salt response | [`5_krs_panel/`](5_krs_panel/README.md) |
 | 6 | **CPlantBox** (Python) | Christmas tree, Broomstick and Droopy telephone pole architectures fitted to the traced panel (shape and day 1–5 growth), compared at equal total root length: galleries and growth animations, Krs with the step-2 conductivities, water uptake from pots of three soils with and without drought | [`6_cplantbox/`](6_cplantbox/README.md) |
+| 7 | Python | construction cost (step 4) against Krs (steps 5–6) for every traced seedling and the three topologies: conductance per carbon, Pareto front | [`7_cost_krs/`](7_cost_krs/README.md) |
 | – | Python | drawings of every GRANAR anatomy, segment galleries, and the figure with half-photo / half-GRANAR cross-sections | [`figures/`](figures/README.md) |
 
 ```
@@ -69,11 +70,16 @@ Day-5 median Krs is 8.5 (control) and 4.1 (salt) × 10⁻⁴ cm³ hPa⁻¹ d⁻�
 
 At 30 cm total root length, Krs is 10.2 (Droopy telephone pole), 8.2 (Christmas tree) and 7.8 (Broomstick) × 10⁻⁴ cm³ hPa⁻¹ d⁻¹; 78–88% of the water enters through barrier-free lateral tips. In every soil and drought scenario the order of 10-day transpiration is the same (Droopy telephone pole > Christmas tree > Broomstick, 5–10 points of demand apart); continued root growth matters more (+15–25 points). Details in [`6_cplantbox/README.md`](6_cplantbox/README.md).
 
+## Step 7 in numbers
+
+Lateral tips are the cheapest root length (1.8 µg C mm⁻¹) and the most conductive (kr 6.8 × 10⁻⁴ cm hPa⁻¹ d⁻¹); the proximal main root costs 5.6 µg C mm⁻¹ for a tenth of that kr. Across the panel, ln Krs rises with ln construction C with slope 0.82 (control, R² 0.84): bigger root systems buy less conductance per carbon. Median conductance per carbon is 14.1 (control) and 11.8 (salt) × 10⁻⁴ cm³ hPa⁻¹ d⁻¹ mg⁻¹ C; at equal size the architectural types barely differ in the panel (P = 0.11), while the CPlantBox Droopy telephone pole is the most efficient (16.0 vs 14.3–14.4). Details in [`7_cost_krs/README.md`](7_cost_krs/README.md).
+
 ## What is where
 
 - **In this repository:** all code; the model inputs derived from the sheet (GRANAR parameter files, RootSlice configs, `v5_replicates.csv`); READMEs.
 - **Step 5 inputs** (tracing tables, genotype sample key, collection-site coordinates) go in `data/krs/` (git-ignored); sources are listed in [`5_krs_panel/README.md`](5_krs_panel/README.md). The archived GWAS results are described in [`5_krs_panel/gwas/README.md`](5_krs_panel/gwas/README.md).
 - **Step 6** reads the step-5 inputs in `data/krs/` plus the PimpiBig2 day-5 SmartRoot RSML (`PIMPIBIG2_RSML`); its fitted parameters are kept in `6_cplantbox/params/`, its outputs go to `outputs/cplantbox/`.
+- **Figure PDFs:** the PDF figures of steps 1–7 are tracked in `outputs/`, at the paths the scripts write them to (45 files, about 5 MB); every other output is git-ignored and archived on Box.
 - **On Box:** raw data, model outputs, raw RootSlice runs, the frozen reference and the deliverable table. Links are in [`data/README.md`](data/README.md).
 - **Paths:** set once in [`paths.py`](paths.py). Downloaded data goes in `data/`, outputs are written to `outputs/`. Both can be moved with the environment variables `COSTCOND_DATA`, `COSTCOND_OUT` and `ROOTSLICE_HOME`.
 
@@ -98,6 +104,7 @@ conda activate mecha_dev
 bash reproduce/run_all.sh                  # stages 1–6 and 8, about 2 h (RootSlice is most of it)
 bash 5_krs_panel/run_all.sh                # step 5, about 25 min (NBOOT=20 for a quick check); needs outputs/mecha/ and data/krs/
 bash 6_cplantbox/run_all.sh               # step 6, about 15 min with the stored parameters (FIT=1 to refit, stage 6 for the drought runs, ~1 h)
+python 7_cost_krs/cost_krs.py && python 7_cost_krs/plot_cost_krs.py   # step 7, seconds; needs the outputs of steps 4-6
 ```
 Stage 8 compares every output table with the frozen reference from Box (`COSTCOND_REF=/path/to/reference`). A rerun from this repository reproduced all 41 reference tables to within 2 × 10⁻¹⁰ relative difference (9 Nov 2026).
 

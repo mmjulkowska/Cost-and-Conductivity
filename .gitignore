@@ -1,5 +1,7 @@
-# outputs and downloaded data live on Box, not in git
-outputs/
+# outputs and downloaded data live on Box, not in git -- except the figure PDFs, which are tracked
+outputs/**
+!outputs/**/
+!outputs/**/*.pdf
 reference/
 data/*.xlsx
 data/Cross Sections/
