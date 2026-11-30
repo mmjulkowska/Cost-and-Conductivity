@@ -51,19 +51,19 @@ D['panel_day_obs'] = D.day == D.panel_day
 def pareto_eff(g, cost='cost_C_ug'):
     g = g.sort_values(cost); best = np.maximum.accumulate(g.Krs.values)
     return pd.Series(g.Krs.values / best, index=g.index)
-D['pareto_eff_C'] = np.nan
-for cond, g in D[D.panel_day_obs].groupby('condition'): D.loc[g.index, 'pareto_eff_C'] = pareto_eff(g)
-D['on_front_C'] = D.pareto_eff_C >= 0.999
-# Krs beyond cost: residual of ln Krs on ln C (panel day, per condition)
-D['KrsResid_C'] = np.nan
-for cond, g in D[D.panel_day_obs].groupby('condition'):
-    b = np.polyfit(np.log(g.cost_C_ug), np.log(g.Krs), 1); D.loc[g.index, 'KrsResid_C'] = np.log(g.Krs) - np.polyval(b, np.log(g.cost_C_ug))
+for cur in ('C', 'N'):          # the two RootSlice-based currencies: cell-wall carbon and cortical nitrogen
+    col = f'cost_{cur}_ug'; D[f'pareto_eff_{cur}'] = np.nan; D[f'KrsResid_{cur}'] = np.nan
+    for cond, g in D[D.panel_day_obs].groupby('condition'):
+        D.loc[g.index, f'pareto_eff_{cur}'] = pareto_eff(g, col)
+        # Krs beyond cost: residual of ln Krs on ln cost (panel day, per condition)
+        b = np.polyfit(np.log(g[col]), np.log(g.Krs), 1); D.loc[g.index, f'KrsResid_{cur}'] = np.log(g.Krs) - np.polyval(b, np.log(g[col]))
+    D[f'on_front_{cur}'] = D[f'pareto_eff_{cur}'] >= 0.999
 D.to_csv(os.path.join(OUT, 'cost_krs_per_plant_day.csv'), index=False)
 
 # ---------------- topologies (step 6, v4)
-A = add_costs(pd.read_csv(os.path.join(CPB, 'krs', 'krs_at_30cm.csv'))); A['Krs_per_C'] = A.Krs / A.cost_C_ug
+A = add_costs(pd.read_csv(os.path.join(CPB, 'krs', 'krs_at_30cm.csv'))); A['Krs_per_C'] = A.Krs / A.cost_C_ug; A['Krs_per_N'] = A.Krs / A.cost_N_ug
 A.to_csv(os.path.join(OUT, 'cost_krs_topologies_30cm.csv'), index=False)
-R = pd.read_csv(os.path.join(CPB, 'krs', 'krs_timecourse.csv')); R = add_costs(R[(R.tip == 1.5)].copy()); R['Krs_per_C'] = R.Krs / R.cost_C_ug
+R = pd.read_csv(os.path.join(CPB, 'krs', 'krs_timecourse.csv')); R = add_costs(R[(R.tip == 1.5)].copy()); R['Krs_per_C'] = R.Krs / R.cost_C_ug; R['Krs_per_N'] = R.Krs / R.cost_N_ug
 R.to_csv(os.path.join(OUT, 'cost_krs_topologies_timecourse.csv'), index=False)
 
 # ---------------- statistics
@@ -71,18 +71,27 @@ pd.set_option('display.width', 220); out = []
 print('Cost per mm of root (median over sections):'); print(S.round(1))
 d5 = D[D.panel_day_obs]
 for cond, g in d5.groupby('condition'):
-    b, a = np.polyfit(np.log(g.cost_C_ug), np.log(g.Krs), 1); r2 = np.corrcoef(np.log(g.cost_C_ug), np.log(g.Krs))[0, 1]**2
-    bT, aT = np.polyfit(np.log(g.TRL), np.log(g.cost_C_ug), 1)
-    print(f'\n{cond}: n = {len(g)}; ln Krs ~ ln C: slope {b:.3f}, R2 {r2:.3f}; ln C ~ ln TRL slope {bT:.3f}')
+    print(f'\n{cond}: n = {len(g)}')
+    for cur in ('C', 'N'):
+        x = np.log(g[f'cost_{cur}_ug']); b, a = np.polyfit(x, np.log(g.Krs), 1); r2 = np.corrcoef(x, np.log(g.Krs))[0, 1]**2
+        bT, aT = np.polyfit(np.log(g.TRL), x, 1)
+        print(f'   ln Krs ~ ln {cur}: slope {b:.3f}, R2 {r2:.3f}; ln {cur} ~ ln TRL slope {bT:.3f}')
+    print(f'   Krs per C vs Krs per N across plants: Spearman {stats.spearmanr(g.Krs_per_C, g.Krs_per_N).statistic:.2f}')
+    sm = g[g.TRL.between(25, 35)]
+    for cur in ('C', 'N'):
+        kws = stats.kruskal(*[h[f'Krs_per_{cur}'].values for _, h in sm.groupby('architectural_type')])
+        print(f'   size-matched (25-35 cm, n = {len(sm)}): Krs per {cur} by type, P {kws.pvalue:.2g}; medians', (sm.groupby('architectural_type')[f'Krs_per_{cur}'].median()*1e7).round(1).to_dict())
     for t, h in g.groupby('architectural_type'):
         out.append(dict(condition=cond, type=t, n=len(h), C_ug=h.cost_C_ug.median(), N_ug=h.cost_N_ug.median(), maint_ug_d=h.maint_C_ug_d.median(),
                         Krs=h.Krs.median(), TRL=h.TRL.median(), Krs_per_C=h.Krs_per_C.median(), Krs_per_N=h.Krs_per_N.median(),
-                        KrsResid_C=h.KrsResid_C.median(), pareto_eff=h.pareto_eff_C.median(), on_front=int(h.on_front_C.sum()), frac_LT_len=(h.len_LT / h.TRL).median()))
-    kw = stats.kruskal(*[h.KrsResid_C.values for _, h in g.groupby('architectural_type')])
-    print(f'   Krs beyond cost differs by type: Kruskal-Wallis H {kw.statistic:.1f}, P {kw.pvalue:.2g}')
-    kw2 = stats.kruskal(*[h.Krs_per_C.values for _, h in g.groupby('architectural_type')]); print(f'   Krs per ug C by type: H {kw2.statistic:.1f}, P {kw2.pvalue:.2g}')
-    rho = stats.spearmanr(g.len_LT / g.TRL, g.KrsResid_C); print(f'   Krs beyond cost vs share of root length in lateral tips: Spearman {rho.statistic:.2f}, P {rho.pvalue:.2g}')
+                        KrsResid_C=h.KrsResid_C.median(), KrsResid_N=h.KrsResid_N.median(), pareto_eff_C=h.pareto_eff_C.median(), pareto_eff_N=h.pareto_eff_N.median(),
+                        on_front_C=int(h.on_front_C.sum()), on_front_N=int(h.on_front_N.sum()), frac_LT_len=(h.len_LT / h.TRL).median()))
+    for cur in ('C', 'N'):
+        kw = stats.kruskal(*[h[f'KrsResid_{cur}'].values for _, h in g.groupby('architectural_type')])
+        kw2 = stats.kruskal(*[h[f'Krs_per_{cur}'].values for _, h in g.groupby('architectural_type')])
+        rho = stats.spearmanr(g.len_LT / g.TRL, g[f'KrsResid_{cur}'])
+        print(f'   {cur}: Krs beyond cost by type P {kw.pvalue:.2g}; Krs per {cur} by type P {kw2.pvalue:.2g}; Krs beyond cost vs lateral-tip share Spearman {rho.statistic:.2f}')
 Ssum = pd.DataFrame(out); Ssum.to_csv(os.path.join(OUT, 'cost_krs_summary.csv'), index=False)
 print('\nPanel day, medians by type:'); print(Ssum.round(5).to_string(index=False))
 print('\nTopologies at 30 cm (v4, median of 12):')
-print(A.groupby('type')[['TRL', 'Krs', 'cost_C_ug', 'cost_N_ug', 'maint_C_ug_d', 'Krs_per_C']].median().round(6))
+print(A.groupby('type')[['TRL', 'Krs', 'cost_C_ug', 'cost_N_ug', 'maint_C_ug_d', 'Krs_per_C', 'Krs_per_N']].median().round(7))

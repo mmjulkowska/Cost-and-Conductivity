@@ -13,7 +13,7 @@ Each measured cell in each root cross-section photographed by Emily Miller is on
 | 4 | Python | carbon and nitrogen costs, pairing with conductivity, statistics, table for the Pareto model | [`4_costs/`](4_costs/README.md) |
 | 5 | Python | root-system conductance (Krs) of every traced seedling and day, projection to day 10, heritability, GWAS inputs and server scripts, geography of the salt response | [`5_krs_panel/`](5_krs_panel/README.md) |
 | 6 | **CPlantBox** (Python) | Christmas tree, Broomstick and Droopy telephone pole architectures fitted to the traced panel (shape and day 1–5 growth), compared at equal total root length: galleries and growth animations, Krs with the step-2 conductivities, water uptake from pots of three soils with and without drought | [`6_cplantbox/`](6_cplantbox/README.md) |
-| 7 | Python | construction cost (step 4) against Krs (steps 5–6) for every traced seedling and the three topologies: conductance per carbon, Pareto front | [`7_cost_krs/`](7_cost_krs/README.md) |
+| 7 | Python | carbon and nitrogen cost (step 4, RootSlice) against Krs (steps 5–6) for every traced seedling and the three topologies: conductance per carbon, Pareto front | [`7_cost_krs/`](7_cost_krs/README.md) |
 | – | Python | drawings of every GRANAR anatomy, segment galleries, and the figure with half-photo / half-GRANAR cross-sections | [`figures/`](figures/README.md) |
 
 ```
@@ -72,7 +72,7 @@ At 30 cm total root length, Krs is 10.2 (Droopy telephone pole), 8.2 (Christmas 
 
 ## Step 7 in numbers
 
-Lateral tips are the cheapest root length (1.8 µg C mm⁻¹) and the most conductive (kr 6.8 × 10⁻⁴ cm hPa⁻¹ d⁻¹); the proximal main root costs 5.6 µg C mm⁻¹ for a tenth of that kr. Across the panel, ln Krs rises with ln construction C with slope 0.82 (control, R² 0.84): bigger root systems buy less conductance per carbon. Median conductance per carbon is 14.1 (control) and 11.8 (salt) × 10⁻⁴ cm³ hPa⁻¹ d⁻¹ mg⁻¹ C; at equal size the architectural types barely differ in the panel (P = 0.11), while the CPlantBox Droopy telephone pole is the most efficient (16.0 vs 14.3–14.4). Details in [`7_cost_krs/README.md`](7_cost_krs/README.md).
+Lateral tips are the cheapest root length (1.8 µg C mm⁻¹) and the most conductive (kr 6.8 × 10⁻⁴ cm hPa⁻¹ d⁻¹); the proximal main root costs 5.6 µg C mm⁻¹ for a tenth of that kr. Across the panel, ln Krs rises with ln construction C with slope 0.82 (control, R² 0.84): bigger root systems buy less conductance per carbon. Median conductance per carbon is 14.1 (control) and 11.8 (salt) × 10⁻⁴ cm³ hPa⁻¹ d⁻¹ mg⁻¹ C; at equal size the architectural types barely differ in the panel (P = 0.11), while the CPlantBox Droopy telephone pole is the most efficient (16.0 vs 14.3–14.4). With cortical nitrogen as the cost (RootSlice's second currency) the proximal main root costs 6× a lateral tip instead of 3×, yet plants rank almost identically (Spearman 0.96–0.99 between Krs per C and Krs per N; median 507 control, 395 salt × 10⁻⁴ cm³ hPa⁻¹ d⁻¹ mg⁻¹ N), and the Droopy telephone pole's edge shrinks to about 6%. Details in [`7_cost_krs/README.md`](7_cost_krs/README.md).
 
 ## What is where
 
